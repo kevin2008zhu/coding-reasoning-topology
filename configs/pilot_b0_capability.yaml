@@ -1,0 +1,48 @@
+# Phase B0 capability check (PROPOSED — not run; needs API key + approval; est. cost $3–5).
+experiment_id: b0_capability_qwen36_27b
+output_dir: data/runs/b0_capability_qwen36_27b
+benchmark:
+  name: lean-eval
+  root: data/external/lean-eval
+  include_informal_solution: false
+  problems:
+    - two_plus_two                      # trivial control (excluded from H1 tests)
+    - list_append_singleton_length      # trivial control (excluded from H1 tests)
+    - bvp_comparison
+    - finite_graph_ramsey_theorem
+    - substInv_X_sub_X_sq_eq_catalan
+    - cubic_decay_asymptotic
+    - mulCayley_connected_iff_closure_eq_top
+    - sturm_separation
+    - posSemidef_map_exp
+    - brauer_character_in_cyclotomic
+    - dirichlet_eigenvalues_eq_nat_sq
+    - oppenheim_inequality
+    - pi1_circle_mulEquiv_int
+    - mem_convexHull_finset_extremePoints_of_mem_compact_convex
+prompt_template: configs/prompts/lean_eval_single_shot_v1.txt
+model:
+  id: qwen/qwen3.6-27b
+  revision: null
+  backend: openai_compat
+  backend_options:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    timeout_s: 3600
+    extra_body:
+      reasoning: {enabled: true}
+      usage: {include: true}
+      provider: {allow_fallbacks: false, require_parameters: true}
+  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+attempts_per_problem: 4
+base_seed: 1000
+verification:
+  mode: auto            # MUST be 'official' (Linux) for reportable outcomes
+  timeout_s: 1800
+topology:
+  n_samples: 200
+  seed: 42
+  null_mode: pool
+  first_n: 100
+  variants: [group_min, full, first_100]
+  primary_variant: group_min

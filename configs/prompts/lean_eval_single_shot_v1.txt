@@ -1,0 +1,22 @@
+You are an expert in Lean 4 and Mathlib. Solve the following formalization problem.
+
+The trusted challenge file `Challenge.lean` states the problem:
+
+```lean
+{challenge_lean}
+```
+
+Your task is to write the complete contents of the file `Submission.lean`. It must fill every declaration that is left as `sorry` ({holes}), inside `namespace Submission`, with exactly the same names and statements, so that the following template becomes a complete, sorry-free proof:
+
+```lean
+{submission_template}
+```
+
+Rules:
+- Lean toolchain: {lean_toolchain}; you may use Mathlib freely (`import Mathlib` is available).
+- Do not use `sorry`, `admit`, new axioms, or `native_decide`-style trust extensions. Only these axioms are permitted: {permitted_axioms}.
+- Do not change the statements, names, universe levels, or types of the declarations you fill.
+- You may add helper lemmas and definitions inside `namespace Submission` before they are used.
+- You will not receive compiler feedback; submit your single best attempt.
+
+Think the problem through carefully. Then, in your final answer, give the complete `Submission.lean` file in a single ```lean code block.

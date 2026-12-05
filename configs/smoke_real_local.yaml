@@ -1,0 +1,32 @@
+# Phase A smoke test with REAL model inference on this Mac (pipeline validation only).
+# Tiny model (Qwen3-0.6B, 4-bit MLX) served by `mlx_lm.server`; reduced token budget.
+# Not a scientific run: the model is far too weak, and verification on macOS is dev_unsandboxed.
+experiment_id: smoke_real_qwen3_0p6b_mlx
+output_dir: data/runs/smoke_real_qwen3_0p6b_mlx
+benchmark:
+  name: lean-eval
+  root: data/external/lean-eval
+  problems: [two_plus_two, list_append_singleton_length, finite_graph_ramsey_theorem]
+  include_informal_solution: false
+prompt_template: configs/prompts/lean_eval_single_shot_v1.txt
+model:
+  id: mlx-community/Qwen3-0.6B-4bit
+  revision: 73e3e38d981303bc594367cd910ea6eb48349da8
+  backend: openai_compat
+  backend_options:
+    base_url: http://127.0.0.1:8765/v1
+    timeout_s: 1800
+    seed_honoured: null
+  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 4096}
+attempts_per_problem: 2
+base_seed: 1000
+verification:
+  mode: auto
+  timeout_s: 900
+topology:
+  n_samples: 200
+  seed: 42
+  null_mode: pool
+  first_n: 100
+  variants: [group_min, full, first_100]
+  primary_variant: group_min

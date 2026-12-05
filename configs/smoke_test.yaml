@@ -1,0 +1,29 @@
+# Phase A smoke test of the SOFTWARE PIPELINE using FIXTURE responses (no model inference).
+# Fixture records are tagged is_fixture=true and refused by analysis code unless --allow-fixtures.
+experiment_id: smoke_fixture_001
+output_dir: data/runs/smoke_fixture_001
+benchmark:
+  name: lean-eval
+  root: data/external/lean-eval
+  problems: [two_plus_two, list_append_singleton_length, finite_graph_ramsey_theorem]
+  include_informal_solution: false
+prompt_template: configs/prompts/lean_eval_single_shot_v1.txt
+model:
+  id: fixture/hand-written-responses
+  revision: null
+  backend: fixture
+  backend_options:
+    path: tests/fixtures/smoke_responses.json
+  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+attempts_per_problem: 3
+base_seed: 1000
+verification:
+  mode: auto          # official on Linux, dev_unsandboxed on macOS
+  timeout_s: 900
+topology:
+  n_samples: 200
+  seed: 42
+  null_mode: pool
+  first_n: 100
+  variants: [group_min, full, first_100]
+  primary_variant: group_min
