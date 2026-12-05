@@ -41,6 +41,14 @@ Caveats: providers may route to different quantisations and may ignore `seed`; p
 (`provider: {order: [...], allow_fallbacks: false}` in `extra_body`) and record the provider
 returned in each response. Larger models (DeepSeek V4 Pro, Kimi K3) cost several × more.
 
+**A′. Free hosted models (chosen for B0, 2026-12-04).** OpenRouter's free variants of open-weight
+models cost nothing but allow 50 requests/day (20/min) until $10 of credit has ever been bought.
+Nemotron 3 Ultra (550B-A55B, open weights) is the strongest; in the authors' Exp-3 records it
+returned full raw reasoning (`reasoning.text`, 2.7 chars per billed reasoning token vs Qwen's
+2.4) with median 13.5k reasoning tokens (~half of Qwen3.6-27B). Config:
+`configs/pilot_b0_nemotron_free.yaml` (56 requests → two days). No free provider offers Qwen
+with long traces: Groq's free Qwen3.8-27B rejects requests above ~8k tokens per minute.
+
 **B. vLLM on a Linux GPU (best reproducibility; e.g. Vanderbilt ACCRE).** Our
 `openai_compat` backend talks to `vllm serve`. Approximate memory (weights only, bf16):
 8B ≈ 16 GB, 14B ≈ 28 GB, 27–32B ≈ 55–64 GB (1×H100/A100-80GB; KV cache for 60k-token traces needs

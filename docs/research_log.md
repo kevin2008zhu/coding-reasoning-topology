@@ -53,3 +53,16 @@ comparator's top-level verdict for success is "accepted", not "success"; fixed.
 **Prompt template v1** now takes the permitted-axiom list from each problem's config.json (all 319
 formalization problems currently permit propext / Quot.sound / Classical.choice). The smoke runs
 used the earlier wording; each record stores the prompt's sha256.
+
+**Free models and token cap (same day).** ACCRE is down (Vanderbilt cyberattack), so we looked
+for free open-weight models with full reasoning. Checked against the authors' own Exp-3 records:
+Nemotron 3 Ultra and Gemma 4 return complete raw reasoning (`reasoning.text`; characters per
+billed reasoning token similar to Qwen), but shorter than Qwen3.6-27B (median 13.5k and 6.8k vs
+27.5k reasoning tokens). Plan: run B0 with Nemotron 3 Ultra on OpenRouter's free
+tier (`configs/pilot_b0_nemotron_free.yaml`) — proposed, awaiting the researcher's API key and
+go-ahead; final model choice after Dr. Kapulkin replies.
+Correction: the authors' cap was 60,000 tokens for 1,380/1,440 traces (not ~37k as first noted).
+At my original 32,768 cap, 12/30 Qwen3.6-27B and 7/30 Nemotron traces would have been cut off,
+turning "ran out of room" into "failed". Cap raised to 60,000 everywhere (researcher approved).
+Engineering: `cits generate --limit N`; the generate stage now stops cleanly at a provider's
+rate limit (no failed rows) and resumes on re-run; API keys are read from the git-ignored `.env`.
