@@ -1,0 +1,15 @@
+# Model block for Qwen3.6-27B (thinking) via OpenRouter. NOT YET RUN — requires an API key in
+# $OPENROUTER_API_KEY and researcher approval (costs money). Verify sampling defaults on the model card.
+id: qwen/qwen3.6-27b
+revision: null                     # hosted: record provider + model snapshot returned per response
+backend: openai_compat
+backend_options:
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  timeout_s: 3600
+  seed_honoured: null              # unknown for hosted providers
+  extra_body:
+    reasoning: {enabled: true}     # return reasoning text in message.reasoning
+    usage: {include: true}
+    provider: {allow_fallbacks: false, require_parameters: true}   # add `order: [<provider>]` to pin one
+sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}

@@ -1,0 +1,11 @@
+# Model block for a self-hosted vLLM server (e.g. on Vanderbilt ACCRE), started with e.g.
+#   vllm serve Qwen/Qwen3.6-27B --revision <commit> --reasoning-parser qwen3 --max-model-len 40960 --seed 0
+# The openai_compat backend reads message.reasoning_content.
+id: Qwen/Qwen3.6-27B
+revision: <hf-commit-hash>
+backend: openai_compat
+backend_options:
+  base_url: http://localhost:8000/v1
+  timeout_s: 7200
+  seed_honoured: true
+sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
