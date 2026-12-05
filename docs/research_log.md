@@ -66,3 +66,33 @@ At my original 32,768 cap, 12/30 Qwen3.6-27B and 7/30 Nemotron traces would have
 turning "ran out of room" into "failed". Cap raised to 60,000 everywhere (researcher approved).
 Engineering: `cits generate --limit N`; the generate stage now stops cleanly at a provider's
 rate limit (no failed rows) and resumes on re-run; API keys are read from the git-ignored `.env`.
+
+## 2026-12-05 — B0 capability check, Nemotron 3 Ultra (free tier), partial: 51/56 attempts
+
+Run `b0_capability_nemotron3ultra_free` (config `configs/pilot_b0_nemotron_free.yaml`; 14 problems ×
+4 attempts, T = 1.0, top_p = 0.95, 60k cap, single-shot, no compiler feedback). Generation stopped
+cleanly at OpenRouter's free daily limit after 51 attempts (provider Nvidia for all 51; $0;
+1.37 M completion tokens). Not yet run: `pi1_circle_mulEquiv_int` a003 and all four
+`mem_convexHull_finset_extremePoints_of_mem_compact_convex` attempts.
+Verification: **dev mode (macOS, unsandboxed comparator in `sandbox-exec`) — not official.**
+
+| | attempts | accepted | rejected (comparator) | no Lean (hit 60k cap) |
+|---|---|---|---|---|
+| trivial controls (`two_plus_two`, `list_append_singleton_length`) | 8 | 7 | 1 | 0 |
+| non-trivial problems (11 so far) | 43 | **0** | 32 | 11 |
+
+* All 32 non-trivial rejections fail at `build_solution`, so the submission does not compile. Every
+  failure summary is a Lean error in the submitted proof; none comes from the infrastructure.
+  28/32 contain at least one "unknown constant/identifier", missing field or bad import (e.g.
+  `Mathlib.Combinatorics.Ramsey`, `Mathlib.LinearAlgebra.Matrix.Determinant`, neither of which
+  exists at the pinned Mathlib 31ce06ea). The other 4 have only proof errors (unsolved goals,
+  tactic failures).
+* Truncation at 60k: `sturm_separation` 4/4, `cubic_decay_asymptotic` 3/4,
+  `dirichlet_eigenvalues_eq_nat_sq` 2/4, `mulCayley…` 1/4, `oppenheim_inequality` 1/4. Two
+  truncated traces are flagged degenerate (repetition).
+* Consequence for H1: within-group comparisons need groups with both solved and unsolved
+  attempts. So far there is exactly one (`list_append_singleton_length`, 3/4, a trivial control).
+  **Single-shot Nemotron 3 Ultra cannot support the H1 test on lean-eval.** This is the
+  "B0 ≈ 0% on non-trivial problems" case (STATUS.md, question 3), and it needs the researcher's
+  decision. The primary benchmark is unchanged.
+* Topology was not computed for this run. With one eligible group it could not test H1.
