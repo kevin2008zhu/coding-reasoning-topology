@@ -23,6 +23,23 @@ from .base import GenerationRequest, GenerationResult
 _CONTEXT_ERR = ("context length", "context_length", "maximum context", "too many tokens", "max_tokens")
 
 
+class GenerationStopped(RuntimeError):
+    """A condition that would fail every remaining request, so the generate stage should stop
+    without recording failed attempts. Re-running the stage later resumes where it stopped."""
+
+
+class AuthError(GenerationStopped):
+    """The API key is missing, or the provider refused it (HTTP 401/402/403)."""
+
+
+class RateLimited(GenerationStopped):
+    """The provider kept answering HTTP 429 after all retries (e.g. a free-tier daily request cap).
+
+    Raised instead of returning an error result, so the runner can stop without recording a failed
+    attempt; re-running the stage later resumes where it stopped.
+    """
+
+
 class OpenAICompatBackend:
     name = "openai_compat"
 
@@ -65,20 +82,23 @@ class OpenAICompatBackend:
         if self.api_key_env:
             key = os.environ.get(self.api_key_env)
             if not key:
-                return GenerationResult(req.request_id, "error_infra", None, None, None, None,
-                                        backend=self.name, error=f"missing API key env {self.api_key_env}")
+                raise AuthError(f"no API key: set {self.api_key_env} in the environment or in .env")
             headers["Authorization"] = f"Bearer {key}"
         body = self._body(req)
         last_err = None
+        rate_limited = False
         t0 = time.perf_counter()
         for attempt in range(self.max_retries + 1):
             try:
                 with httpx.Client(timeout=self.timeout_s) as client:
                     r = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
                 if r.status_code >= 500 or r.status_code == 429:
+                    rate_limited = r.status_code == 429
                     last_err = f"HTTP {r.status_code}: {r.text[:500]}"
                     time.sleep(min(60, 2 ** attempt * 5))
                     continue
+                if r.status_code in (401, 402, 403):
+                    raise AuthError(f"HTTP {r.status_code}: {r.text[:500]}")
                 if r.status_code >= 400:
                     txt = r.text[:2000]
                     status = "error_context_length" if any(s in txt.lower() for s in _CONTEXT_ERR) else "error_other"
@@ -87,8 +107,11 @@ class OpenAICompatBackend:
                 data = r.json()
                 return self._parse(req, data, time.perf_counter() - t0)
             except (httpx.TransportError, httpx.TimeoutException) as e:
+                rate_limited = False
                 last_err = f"{type(e).__name__}: {e}"
                 time.sleep(min(60, 2 ** attempt * 5))
+        if rate_limited:
+            raise RateLimited(last_err)
         return GenerationResult(req.request_id, "error_infra", None, None, None, None,
                                 latency_seconds=time.perf_counter() - t0, backend=self.name, error=last_err)
 

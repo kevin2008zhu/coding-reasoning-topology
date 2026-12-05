@@ -31,6 +31,7 @@ import pandas as pd
 
 from ..benchmarks.lean_eval import LeanEvalBenchmark
 from ..inference.base import GenerationRequest
+from ..inference.openai_compat import GenerationStopped
 from ..inference.trace_parser import parse_response, repetition_metrics
 from ..topology.normalization import compute_topology_batch
 from ..topology.preprocessing import DEFAULT_CONFIG, PreprocessConfig, config_id, text_stats, text_to_sets
@@ -117,12 +118,19 @@ class Runner:
                 yield pid, k, attempt_id(self.cfg.experiment_id, self.cfg.model_id, pid, k)
 
     # ------------------------------------------------------------------ stage 1: generate
-    def generate(self, force: bool = False) -> None:
+    def generate(self, force: bool = False, limit: int | None = None) -> None:
+        """Generate missing attempts. ``limit`` caps the number of new requests in this call
+        (e.g. one probe request, or staying under a free tier's daily cap)."""
         done = read_jsonl(self.out / "generations.jsonl")
         backend = None
+        sent = 0
         for pid, k, aid in self.attempts():
             if aid in done and not force and done[aid].get("generation_status") not in ("error_infra",):
                 continue
+            if limit is not None and sent >= limit:
+                log.info("request limit %d reached; stopping", limit)
+                return
+            sent += 1
             backend = backend or make_backend(self.cfg)
             problem = self.bench.load(pid)
             messages = render_prompt(self.cfg, problem)
@@ -130,7 +138,13 @@ class Runner:
             req = GenerationRequest(messages=messages, sampling=self.cfg.sampling, seed=seed,
                                     model=self.cfg.model_id, request_id=f"{pid}__a{k:03d}")
             log.info("generate %s", aid)
-            res = backend.generate(req)
+            try:
+                res = backend.generate(req)
+            except GenerationStopped as e:
+                log.warning("%s at %s; stopping without recording the attempt. "
+                            "Fix the cause (or wait for the rate limit) and re-run `cits generate` to resume. (%s)",
+                            type(e).__name__, aid, str(e)[:300])
+                return
             adir = self.attempts_dir / aid
             adir.mkdir(parents=True, exist_ok=True)
             (adir / "prompt.json").write_text(json.dumps(messages, indent=1, ensure_ascii=False))
