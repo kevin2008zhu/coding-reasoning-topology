@@ -1,0 +1,55 @@
+# Research log
+
+Chronological record of work, decisions and findings. Newest entries last.
+
+## 2026-12-04 — Project setup and infrastructure (Claude, research engineering)
+
+**Sources read.** Kapulkin & Kershaw arXiv:2611.03739v1 (main text, App. A/B); upstream repo
+`nkershaw01/Co-occurrence-reasoning-topology@b8d6983`; `leanprover/lean-eval@800441a` (README,
+manifests, generated workspaces, `EvalTools/RunEval.lean`); `lean-eval-submissions@2b29d4e`
+(accepted results); `lake comparator --help` (Lean v4.37.0-rc1). Details: `docs/findings.md`.
+
+**Finding 1 — upstream code is the PH kernel only.** No preprocessing or null-model code is
+published. Decision: call the Julia kernel unmodified (batch driver), and reconstruct the rest.
+
+**Finding 2 — PH kernel validated exactly.** Wrote an independent naive implementation from the
+paper's definition; 0 diagram mismatches vs upstream on 900 random filtrations.
+
+**Finding 3 — preprocessing reconstructed approximately.** Used the 1,340 published Exp-3 traces
+(text + exact raw T) as a calibration set; searched ~4k tokeniser/splitter configurations. No exact
+match exists in our search space; best config reproduces raw T within 2.4% (median), T̄ with
+r = 0.978, and the paper's ECI correlation (ρ = −0.41 vs −0.44). Decision: adopt it as
+`RECONSTRUCTED_CONFIG`, label all results as using a reconstruction, and ask the authors for the
+script. *Note: the calibration searched only over preprocessing choices, using published numbers
+unrelated to our hypothesis; no Lean outcomes exist yet, so this cannot bias the H1 test.*
+
+**Finding 4 — null model.** "Pool permutation" reading fits published null means better than
+sampling with replacement (+1.1% vs +5.1% bias). Adopted as default.
+
+**Finding 5 — benchmark is very hard for single-shot open models.** Lean-eval is proof (and some
+definition) synthesis against fixed formal statements. Of 321 problems, 277 have accepted
+solutions, almost all from agentic frontier systems; open-weight declared models solved only
+trivial or a few easier problems. Capability is the main scientific risk → proposed Phase B0.
+
+**Finding 6 — official verification needs Linux.** `lake comparator` requires bubblewrap.
+On macOS we implemented a clearly-labelled dev mode (`--inadvisably-no-sandbox` inside
+`sandbox-exec`: no network, writes confined to the attempt directory, code-execution constructs
+refused). Dev-mode outcomes are excluded from confirmatory analyses by design.
+
+**Environment changes made on this Mac** (all removable): Julia 1.13.4 in `.tools/`; elan +
+Lean v4.37.0-rc1 in `~/.elan` (no PATH modification); Lean dependencies (~35 GB) in
+`data/lean/base_latest`; uv venv in `.venv`; temporary `nltk`/`pysbd` in the venv for the
+preprocessing search only (not project dependencies; removed by `uv sync`).
+
+**Decisions pending the researcher** — see `docs/STATUS.md` §Questions.
+
+**Smoke tests (same day).** Fixture run and a real-inference run (Qwen3-0.6B-4bit, MLX, local) both
+completed end to end; results in `docs/STATUS.md`. Evaluator fixtures: 12/12 pass after one
+correction. A "changed statement" fixture that I expected to be rejected was accepted because the
+restated lemma is definitionally equal to the original, and the trusted Solution.lean re-states the
+original theorem. The comparator was right and the fixture was wrong. Bug caught by tests: the
+comparator's top-level verdict for success is "accepted", not "success"; fixed.
+
+**Prompt template v1** now takes the permitted-axiom list from each problem's config.json (all 319
+formalization problems currently permit propext / Quot.sound / Classical.choice). The smoke runs
+used the earlier wording; each record stores the prompt's sha256.
