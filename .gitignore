@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Local toolchains (Julia, elan, bubblewrap, etc.)
+.tools/
+
+# Large / generated data — never commit
+data/raw/*
+data/processed/*
+data/external/
+data/runs/
+data/lean/
+results/runs/
+*.safetensors
+*.gguf
+*.bin
+/models/
+
+# Lean build outputs and workspaces
+.lake/
+workspaces/
+
+# Credentials and local config
+.env
+.env.*
+configs/local*.yaml
+*.key
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+!data/raw/.gitkeep
+!data/processed/.gitkeep

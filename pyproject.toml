@@ -1,0 +1,47 @@
+[project]
+name = "cits"
+version = "0.1.0"
+description = "Coding Is Topologically Simple: does co-occurrence topology of LLM reasoning traces predict Lean formalization success?"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# Local inference on Apple Silicon (development only; small models).
+mlx = ["mlx-lm>=0.20"]
+# Local inference with Hugging Face Transformers (GPU machines).
+transformers = ["transformers>=4.51", "torch>=2.3", "accelerate>=0.30"]
+# vLLM is normally run as a separate OpenAI-compatible server on a Linux GPU host;
+# install it there, not in this environment.
+parquet = ["pyarrow>=15"]
+
+[project.scripts]
+cits = "cits.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cits"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "julia: requires the Julia runtime (upstream topology implementation)",
+    "upstream_data: requires the pinned upstream results checkout in data/external",
+    "slow: long-running",
+]
