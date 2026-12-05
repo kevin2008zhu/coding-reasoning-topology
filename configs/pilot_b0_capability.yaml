@@ -1,4 +1,4 @@
-# Phase B0 capability check (PROPOSED — not run; needs API key + approval; est. cost $3–5).
+# Phase B0 capability check with Qwen3.6-27B (PAID; PROPOSED — not run; est. $3–7 at a 60k cap).
 experiment_id: b0_capability_qwen36_27b
 output_dir: data/runs/b0_capability_qwen36_27b
 benchmark:
@@ -33,7 +33,7 @@ model:
       reasoning: {enabled: true}
       usage: {include: true}
       provider: {allow_fallbacks: false, require_parameters: true}
-  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 60000}
 attempts_per_problem: 4
 base_seed: 1000
 verification:

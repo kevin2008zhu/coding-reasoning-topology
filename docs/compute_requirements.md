@@ -22,12 +22,14 @@ Per-attempt verification: seconds to minutes (Mathlib import dominates).
 ## Inference options
 
 Reasoning traces for Lean problems are long: assume ~15–40k output tokens per attempt
-(max_new_tokens 32,768 recommended; the authors' Exp-3 used ~37k max tokens).
+(max_new_tokens 60,000, matching the authors' Exp-3 records: 60,000 for 1,380 of 1,440 traces,
+36,960 for the rest. At 32,768, 12/30 Qwen3.6-27B and 7/30 Nemotron 3 Ultra Exp-3 traces would
+have been cut off.)
 
 **A. Hosted API exposing reasoning (recommended for B0/B1).** OpenRouter returns
 `message.reasoning` for open-weight thinking models (the authors' Exp-3 traces were collected this
-way). Example price (Qwen3.6-27B, Dec 2026 listing, varies by provider): ≈ $0.30/M input,
-$2.00/M output.
+way). Example price (Qwen3.6-27B, OpenRouter listing on 2026-12-04): $0.25/M input, $2.00/M output.
+With the 60k cap, B0's worst case (every attempt hits the cap) is ≈ $7.
 
 | run | attempts | output tokens (assume 30k) | est. cost @ $2/M |
 |---|---|---|---|
@@ -41,7 +43,7 @@ returned in each response. Larger models (DeepSeek V4 Pro, Kimi K3) cost several
 
 **B. vLLM on a Linux GPU (best reproducibility; e.g. Vanderbilt ACCRE).** Our
 `openai_compat` backend talks to `vllm serve`. Approximate memory (weights only, bf16):
-8B ≈ 16 GB, 14B ≈ 28 GB, 27–32B ≈ 55–64 GB (1×H100/A100-80GB; KV cache for 32k-token traces needs
+8B ≈ 16 GB, 14B ≈ 28 GB, 27–32B ≈ 55–64 GB (1×H100/A100-80GB; KV cache for 60k-token traces needs
 headroom → 1×80 GB tight, 2×80 GB comfortable), 30B-A3B MoE ≈ 60 GB. Throughput with batching on
 1×H100 for a ~30B dense model: on the order of 1–3k output tokens/s aggregate → the B1 pilot
 (~10 M tokens) ≈ 1–3 GPU-hours. Cloud H100 ≈ $2–4/hour if bought.

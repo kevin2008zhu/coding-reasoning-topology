@@ -16,7 +16,7 @@ class SamplingParams:
     top_p: float = 0.95
     top_k: int | None = 20
     min_p: float | None = 0.0
-    max_new_tokens: int = 32768
+    max_new_tokens: int = 60000   # matches the authors' Exp-3 cap (60,000 for 1,380 of 1,440 traces)
     presence_penalty: float | None = None
     repetition_penalty: float | None = None
     extra: dict[str, Any] = field(default_factory=dict)  # backend-specific passthrough

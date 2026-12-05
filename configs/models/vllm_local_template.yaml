@@ -8,4 +8,4 @@ backend_options:
   base_url: http://localhost:8000/v1
   timeout_s: 7200
   seed_honoured: true
-sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 60000}

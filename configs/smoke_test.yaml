@@ -14,7 +14,7 @@ model:
   backend: fixture
   backend_options:
     path: tests/fixtures/smoke_responses.json
-  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+  sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 60000}
 attempts_per_problem: 3
 base_seed: 1000
 verification:

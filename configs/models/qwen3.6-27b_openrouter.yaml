@@ -12,4 +12,4 @@ backend_options:
     reasoning: {enabled: true}     # return reasoning text in message.reasoning
     usage: {include: true}
     provider: {allow_fallbacks: false, require_parameters: true}   # add `order: [<provider>]` to pin one
-sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 32768}
+sampling: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0, max_new_tokens: 60000}
