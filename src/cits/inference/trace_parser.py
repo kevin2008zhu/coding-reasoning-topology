@@ -86,6 +86,30 @@ def extract_lean(answer: str | None) -> tuple[str | None, str, int]:
     return None, "missing", 0
 
 
+def extract_python(answer: str | None) -> tuple[str | None, str, int]:
+    """LiveCodeBench's rule (utils/extraction_utils.extract_code): the text between the last two
+    lines containing ``` in the final answer. Status: ok | multiple_blocks_last_used | missing."""
+    if not answer or not answer.strip():
+        return None, "missing", 0
+    lines = answer.split("\n")
+    fence = [i for i, line in enumerate(lines) if "```" in line]
+    if len(fence) < 2:
+        return None, "missing", 0
+    n_blocks = len(fence) // 2
+    code = "\n".join(lines[fence[-2] + 1: fence[-1]])
+    if not code.strip():
+        return None, "missing", n_blocks
+    return code, ("ok" if n_blocks == 1 else "multiple_blocks_last_used"), n_blocks
+
+
+def parse_code_response(content: str | None, reasoning_field: str | None = None) -> tuple[ParsedResponse, str | None, str, int]:
+    """Parse a response whose answer is a Python program. Returns (parsed, code, code_status,
+    n_code_blocks); the Lean fields of ``parsed`` are not used for code benchmarks."""
+    parsed = parse_response(content, reasoning_field)
+    code, status, n = extract_python(parsed.final_answer)
+    return parsed, code, status, n
+
+
 def parse_response(content: str | None, reasoning_field: str | None = None) -> ParsedResponse:
     reasoning, answer, source, rstatus = split_reasoning(content, reasoning_field)
     if rstatus == "ok" and reasoning is not None and not reasoning.strip():
