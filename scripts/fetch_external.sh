@@ -22,3 +22,7 @@ clone_pinned https://github.com/nkershaw01/Co-occurrence-reasoning-topology.git 
   Co-occurrence-reasoning-topology b8d6983d90d6762a1b36a551e19fe3b6c1762073
 clone_pinned https://github.com/leanprover/lean-eval.git \
   lean-eval 800441abfa4fe5799d6a72db5cc19275aff61250
+# Supplementary benchmark: miniF2F, Lean 4 fork curated by Google DeepMind (Apache-2.0).
+# Converted to comparator workspaces by scripts/build_minif2f.py.
+clone_pinned https://github.com/google-deepmind/miniF2F.git \
+  miniF2F f0a20e14c1eeccd859d51bb4c2b3ee487889c303

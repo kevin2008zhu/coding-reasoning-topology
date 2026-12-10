@@ -12,5 +12,10 @@ lean_eval:
   configuration: latest
   lean_toolchain: leanprover/lean4:v4.37.0-rc1
   mathlib: 31ce06eaadf4a200c0e1407c5f10953cf606b8f8
+minif2f:   # supplementary benchmark (reported separately from lean-eval)
+  url: https://github.com/google-deepmind/miniF2F
+  commit: f0a20e14c1eeccd859d51bb4c2b3ee487889c303
+  license: Apache-2.0
+  upstream_toolchain: leanprover/lean4:v4.27.0   # we check it at the lean_eval pin instead
 lean_eval_submissions_inspected: 2b29d4e204657bd70d21f1738b625351e917987d
 julia: {version: 1.13.4, sha256_macaarch64_tarball: 8e58a1993ecbadb9a762a987eefa4e484b364a8560349609cc05e93287b9a8fe}
