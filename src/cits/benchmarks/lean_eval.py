@@ -39,7 +39,12 @@ class LeanEvalBenchmark:
         self.root = Path(root)
         if not (self.root / "manifests" / "problems").is_dir():
             raise FileNotFoundError(f"lean-eval checkout not found at {self.root}; run scripts/fetch_external.sh")
-        self.revision = git_revision(self.root) or "unknown"
+        # A converted benchmark in the same layout (e.g. miniF2F via scripts/build_minif2f.py) is not a
+        # git checkout: it names itself and its source revision in benchmark.json.
+        info_path = self.root / "benchmark.json"
+        info = json.loads(info_path.read_text()) if info_path.exists() else {}
+        self.name = info.get("name", LeanEvalBenchmark.name)
+        self.revision = info.get("revision") or git_revision(self.root) or "unknown"
         self.toolchain = (self.root / "lean-toolchain").read_text().strip()
 
     def manifest(self, problem_id: str) -> dict:
@@ -82,6 +87,9 @@ class LeanEvalBenchmark:
             "submitter": m.get("submitter"),
             "has_informal_solution": bool(m.get("informal_solution")),
             "informal_solution": m.get("informal_solution"),
+            "informal_statement": m.get("informal_statement"),   # miniF2F (also in Challenge.lean docstring)
+            "split": m.get("split"),                             # miniF2F valid / test
+            "adaptations": m.get("adaptations", []),             # miniF2F conversion changes
             "supported_configurations": m.get("supported_configurations"),
             "status_history": m.get("status_history", []),
             "theorem_names": cfg.get("theorem_names", []),
