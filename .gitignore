@@ -16,6 +16,7 @@ data/processed/*
 data/external/
 data/runs/
 data/lean/
+data/code_workspaces/
 results/runs/
 *.safetensors
 *.gguf
