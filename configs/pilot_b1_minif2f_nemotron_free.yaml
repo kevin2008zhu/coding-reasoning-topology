@@ -1,0 +1,69 @@
+# Phase B1-miniF2F pilot: supplementary benchmark (reported separately; lean-eval stays primary).
+# Nemotron 3 Ultra on OpenRouter's FREE tier (no cost), same model, prompt template and sampling
+# as the B0 run, single-shot (no compiler feedback). 20 problems x 4 attempts = 80 requests:
+# two days at the free tier's 50 requests/day; the generate stage stops at the daily cap and
+# resumes on the next run.
+#
+# Problems: miniF2F validation split (google-deepmind/miniF2F, converted by
+# scripts/build_minif2f.py; the test split is kept for later confirmatory runs). Selected before
+# any model output was seen by scripts/select_minif2f_pilot.py --n 20 --seed 20261209: stratified
+# by source category, proportional allocation, excluding problems that do not elaborate at the
+# pinned toolchain or carry an upstream TODO about the statement.
+# r2: the informal statement is now a plain comment in Challenge.lean. Run r1 (docstring) was
+# stopped after 12 attempts because models copied the docstring above `namespace Submission`,
+# which is a Lean parse error unrelated to the proof; r1 is kept but excluded from analysis.
+experiment_id: b1_minif2f_pilot_nemotron3ultra_free_r2
+output_dir: data/runs/b1_minif2f_pilot_nemotron3ultra_free_r2
+benchmark:
+  name: minif2f-deepmind
+  root: data/processed/minif2f_deepmind
+  include_informal_solution: false   # the informal STATEMENT is in Challenge.lean's docstring
+  problems:
+    - aime_1984_p15                                 # aime
+    - amc12a_2011_p18                               # amc12
+    - amc12a_2015_p10                               # amc12
+    - amc12a_2020_p21                               # amc12
+    - amc12a_2009_p25                               # amc12
+    - induction_ineq_nsqlefactn                     # custom
+    - algebra_2rootsintpoly_am10tap11eqasqpam110    # custom
+    - algebra_sqineq_36azm9asqle36zsq               # custom
+    - imo_1966_p5                                   # imo
+    - imo_2006_p3                                   # imo
+    - mathd_algebra_247                             # mathd_algebra
+    - mathd_algebra_267                             # mathd_algebra
+    - mathd_algebra_185                             # mathd_algebra
+    - mathd_algebra_323                             # mathd_algebra
+    - mathd_algebra_206                             # mathd_algebra
+    - mathd_numbertheory_543                        # mathd_numbertheory
+    - mathd_numbertheory_709                        # mathd_numbertheory
+    - mathd_numbertheory_301                        # mathd_numbertheory
+    - mathd_numbertheory_48                         # mathd_numbertheory
+    - mathd_numbertheory_43                         # mathd_numbertheory
+prompt_template: configs/prompts/lean_eval_single_shot_v1.txt
+model:
+  id: nvidia/nemotron-3-ultra-550b-a55b:free
+  revision: null
+  backend: openai_compat
+  backend_options:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY   # read from the environment or the git-ignored .env
+    timeout_s: 3600
+    seed_honoured: null
+    extra_body:
+      reasoning: {enabled: true}      # return the raw reasoning in message.reasoning
+      usage: {include: true}
+  # Sampling: the model card's recommended reasoning settings (temperature 1.0, top_p 0.95).
+  # top_k/min_p are not sent. Cap matches the authors' Exp-3 (free endpoint allows 65,536).
+  sampling: {temperature: 1.0, top_p: 0.95, top_k: null, min_p: null, max_new_tokens: 60000}
+attempts_per_problem: 4
+base_seed: 1000
+verification:
+  mode: auto            # MUST be 'official' (Linux) for reportable outcomes
+  timeout_s: 1800
+topology:
+  n_samples: 200
+  seed: 42
+  null_mode: pool
+  first_n: 100
+  variants: [group_min, full, first_100]
+  primary_variant: group_min
