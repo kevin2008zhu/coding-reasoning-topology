@@ -18,13 +18,16 @@ reasoning text, not a claim about models' internal computation.
 src/cits/
   topology/      preprocessing.py (text -> word sets), persistence.py (upstream Julia PH + naive
                  reference), normalization.py (null model, T̄), ph_batch.jl (batch driver)
-  benchmarks/    lean_eval.py (pinned lean-eval loader)
+  benchmarks/    lean_eval.py (pinned lean-eval loader), minif2f.py (miniF2F -> lean-eval layout),
+                 livecodebench.py (coding problems + decoded tests)
   inference/     openai_compat.py (vLLM / OpenRouter / local servers), transformers_backend.py,
                  fixture_backend.py (tests only), trace_parser.py (reasoning / answer / Lean)
-  verification/  lean_verifier.py (official `lake comparator`; macOS dev mode)
+  verification/  lean_verifier.py (official `lake comparator`; macOS dev mode), code_verifier.py +
+                 lcb_harness.py (LiveCodeBench grading in a macOS sandbox)
   experiments/   config.py, schema.py, runner.py (resumable stages)
   analysis/      statistical_tests.py, prediction.py, figures.py, report.py
 third_party/Co-occurrence-reasoning-topology/   authors' Julia code (unmodified, MIT)
+third_party/livecodebench/                      LiveCodeBench grader (unmodified, MIT)
 configs/         smoke_test.yaml, pilot_b0_capability.yaml, models/, prompts/, pins.yaml
 scripts/         fetch_external.sh, setup_lean.sh, validate_against_upstream.py, calibrate_preprocessing.py
 docs/            STATUS, findings, methodology, topology_validation, experimental_protocol,

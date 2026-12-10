@@ -49,6 +49,38 @@ so contamination risk is real for models released later. Record model release da
 4. (later, separate study) agentic attempts with compiler feedback.
 The primary benchmark is not changed without the researcher's decision.
 
+**B1-miniF2F. Supplementary pilot (researcher's decision, 2026-12-09, after B0 ≈ 0%).**
+lean-eval stays the primary benchmark. miniF2F is a supplementary benchmark and is reported
+separately. It has a wide spread of difficulty, so a general-purpose model should solve some
+attempts at a problem and fail others: these mixed groups are what the within-group test needs.
+- Source: `google-deepmind/miniF2F@f0a20e1` (Lean 4, Apache-2.0; curated, with known-false
+  statements removed). Converted to lean-eval-style comparator workspaces by
+  `scripts/build_minif2f.py`, using the same Lean/Mathlib pin and comparator as lean-eval.
+  Adaptations: `answer(t)` → `(t)`; the informal statement is kept as a plain `/- -/` comment in
+  Challenge.lean (not a docstring, see run r1 in the research log);
+  `*.variants.*` restatements (12) and one non-Mathlib problem (`mathd_algebra_282`) are skipped.
+- Statement check at the pin (`scripts/check_minif2f_statements.py`): validation 243/243,
+  test 242/244 elaborate.
+- Pilot: validation split only. The test split is kept untouched for a later confirmatory run.
+  20 problems from `scripts/select_minif2f_pilot.py --n 20 --seed 20261209`, chosen before any
+  model output: stratified by source category with proportional allocation, excluding problems
+  that do not elaborate or carry an upstream TODO about the statement (4). 4 attempts each,
+  same model, prompt, sampling and cap as B0, single-shot
+  (`configs/pilot_b1_minif2f_nemotron_free.yaml`, run `…_r2`; run r1 is excluded).
+- Caveat (contamination): miniF2F (2021) and many proofs of it are public, so some successes
+  may be recalled rather than reasoned. A recalled proof could come with a short, simple trace
+  and also succeed, which would favour H1. Length control and the separate reporting apply, and
+  the lean-eval result remains primary.
+- Not in this pilot: compiler-feedback retries (option b), proposed next.
+
+**Coding benchmark: LiveCodeBench (setup built 2026-12-09; pilot design pending).** The scope
+is reasoning for coding in general; Lean was the starting point. Same within-(model, problem)
+design: the outcome is "passes all hidden tests" (LiveCodeBench's grader, sandboxed), and T̄ is
+computed on the reasoning trace only. The choice of problems and model waits on the
+contamination decision (STATUS question 7). Proposed once decided: problems selected before any
+output by a fixed-seed draw stratified by platform × difficulty, 4 attempts each, single-shot,
+the same sampling settings and cap.
+
 ## Phase C — main experiment (after pilot)
 
 Sample size from pilot success rates (target ≥ 30–50 eligible groups) and compute budget.

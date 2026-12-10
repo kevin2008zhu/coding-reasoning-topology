@@ -113,16 +113,21 @@ uv run cits verify   configs/pilot_b0_nemotron_free.yaml -v   # dev mode on macO
 
 ## Questions requiring your decision
 
-1. **Next step after B0 (≈ 0% on non-trivial problems).** Options: (a) a supplementary,
-   easier benchmark (miniF2F / ProofNet, reported separately), with lean-eval kept as the
-   primary benchmark (recommended: one trace and one verdict per attempt is preserved); (b)
-   compiler-feedback retries, which raise solve rates but give several traces per attempt;
-   (c) Lean-specialised prover models (availability and natural-language reasoning unchecked).
-   Qwen3.6-27B is unlikely to beat Nemotron 3 Ultra here. The primary benchmark stays unchanged
-   until you decide.
+1. **Next step after B0: decided 2026-12-09.** Supplementary miniF2F pilot (option a), with lean-eval
+   kept as the primary benchmark. Setup and launch: `docs/research_log.md` (2026-12-09) and
+   `docs/experimental_protocol.md` (B1-miniF2F). Compiler-feedback retries (option b) are the
+   proposed next step. Lean-specialised provers (option c) are dropped for now.
 2. **Model and compute**: wait for Dr. Kapulkin's reply on compute/funding before any paid run.
 3. **Truncated attempts** (hit the token cap with no answer): currently counted as unsolved.
    Keep that, or exclude them from the H1 comparison?
 4. **Primary length control**: `group_min` (paper Exp-4 style; proposed) vs `full` vs `first_100`.
 5. **Contact Nathan Kershaw** for the preprocessing + null-model code and seeds?
 6. **Verification host**: is ACCRE access possible? Otherwise approve a small Linux VM.
+7. **Coding benchmark (LiveCodeBench): which problems and which model?** The setup is built and
+   tested (research log, 2026-12-09 night), and no requests have been sent. Every LiveCodeBench
+   problem (newest: April 2025) predates Nemotron 3 Ultra's training data (to Sep 2025 / May
+   2026), and every free reasoning model is from 2026. Options: (a) LiveCodeBench + Nemotron,
+   free, accepting contamination; (b) LiveCodeBench + an older paid model (≈ $1–3 per 80
+   attempts; cutoff to be confirmed); (c) fresh problems from contests after May 2026 (cleanest
+   with free Nemotron; needs a test-data source and terms check).
+

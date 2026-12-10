@@ -96,3 +96,122 @@ Verification: **dev mode (macOS, unsandboxed comparator in `sandbox-exec`) — n
   "B0 ≈ 0% on non-trivial problems" case (STATUS.md, question 3), and it needs the researcher's
   decision. The primary benchmark is unchanged.
 * Topology was not computed for this run. With one eligible group it could not test H1.
+
+## 2026-12-09 — Supplementary benchmark: miniF2F (setup and pilot launch)
+
+**Decision (researcher).** After B0 (0/43 on non-trivial lean-eval problems), the researcher
+received feedback that favoured easier benchmarks and compiler-error retries, and general-purpose
+over Lean-specialised models. The researcher chose to try miniF2F first, as a **supplementary**
+benchmark reported separately. lean-eval stays the primary benchmark. Retries are not
+implemented yet.
+
+**Source choice.** Two corrected Lean 4 versions were checked. Chosen:
+`google-deepmind/miniF2F@f0a20e1` (Apache-2.0, maintained, the version used for AlphaProof,
+known-false statements removed). Not chosen: miniF2F-v2 (`roozbeh-yz/miniF2F_v2@905eca8`). Its
+`mathd_algebra_478` (v2s) is false as stated: with b = 30u and h = 13/2·u, v = (1/3)·b·h = 65u²,
+not 65u. DeepMind's version states it correctly. The original miniF2F was not considered (known
+misformalizations).
+
+**Conversion** (`scripts/build_minif2f.py`, code in `cits.benchmarks.minif2f`). Each problem
+becomes a lean-eval-style comparator workspace with the same Lean v4.37.0-rc1 / Mathlib 31ce06ea
+pin. Build files come from lean-eval's `two_plus_two`, so the existing loader and verifier run
+unchanged. Changes from the source: `answer(t)` → `(t)` (a FormalConjectures marker that
+elaborates to `t`), the informal statement is kept as the Challenge docstring, 12 `*.variants.*`
+restatements and `mathd_algebra_282` (uses `Real.nthRoot` from outside Mathlib) are skipped.
+Kept: 243 validation and 244 test problems. Bugs found while converting, both fixed: a `:=`
+inside a `let` was taken for the end of the statement (amc12b_2002_p11, amc12b_2003_p6), and a
+comment between binders broke the header parser.
+
+**Checks.** The statement, the `sorry` Submission template and the Solution bridge elaborate at
+the pin for 243/243 validation and 242/244 test problems
+(`scripts/check_minif2f_statements.py`, ~75 s). The test failures are
+`imoshortlist_2007_algebra_p6` and `algebra_sum1onsqrt2to1onsqrt10000lt198` (maximum recursion
+depth), not investigated yet. Real comparator, dev mode
+(`tests/test_minif2f.py`, 5/5 pass, 10 min): two upstream problems that ship with a proof
+(`mathd_numbertheory_66`, `mathd_algebra_302`) are **accepted**. `sorry` templates for
+`mathd_algebra_206`, `amc12b_2003_p6` (`let` in the statement) and `amc12a_2020_p13` (comment
+between binders) are **rejected at `check_axioms`**, so their Solution bridges build and the
+statements compare equal.
+
+**Pilot `b1_minif2f_pilot_nemotron3ultra_free`** (`configs/pilot_b1_minif2f_nemotron_free.yaml`).
+Same model, prompt template, sampling and 60k cap as B0; single-shot. 20 validation problems ×
+4 attempts. Problems were fixed before any output was seen:
+`scripts/select_minif2f_pilot.py --n 20 --seed 20261209`, stratified by source category with
+proportional allocation (aime 1, amc12 4, custom 3, imo 2, mathd_algebra 5,
+mathd_numbertheory 5), from 239 eligible. Excluded: 4 with an upstream TODO saying the statement
+may not match the problem. Generation started 21:12 CST on the free tier (50 requests/day, so 2
+days). Caveat: miniF2F is old and public, so contamination is likely (see
+`docs/experimental_protocol.md`, B1-miniF2F).
+
+**Run r1 stopped and excluded (same evening).** The first 12 attempts (21:12–22:20 CST) showed a
+problem I had introduced. Challenge.lean carried the informal statement as a docstring
+(`/-- … -/`). In 8 of 12 attempts the model copied it into Submission.lean directly above
+`namespace Submission`. A docstring there is a Lean parse error, and it breaks the whole file
+whatever the proof. Of the 8 attempts verified so far, 2 were accepted (`aime_1984_p15` a000, a002)
+and 6 rejected. In 5 of the 6, the first error was this parse error ("unexpected token
+'namespace'; expected 'lemma'"). This is a prompt-format artifact, not a reasoning failure, so
+those outcomes are invalid. Fix: the informal statement is now a plain `/- … -/` comment, which is
+valid anywhere. A new slow test checks that a copied comment still builds (passes). The
+statements were re-checked: still 243/243 validation. The pilot selection was regenerated with the
+same seed and gives the same 20 problems. r1 is kept in
+`data/runs/b1_minif2f_pilot_nemotron3ultra_free_r1_EXCLUDED` and excluded from analysis.
+Generation restarted as `b1_minif2f_pilot_nemotron3ultra_free_r2` (about 13 of today's 50 free
+requests went to r1).
+
+**Scope clarification (researcher, same evening).** The question is about LLM reasoning for
+coding in general. Lean (lean-eval) was the chosen starting point, not the scope. miniF2F is
+competition math written as Lean proofs, so it only tests the Lean side of coding. It continues
+as a free pilot while a general programming benchmark is considered as the next step (proposal
+pending the researcher's decision).
+
+## 2026-12-09 (night) — Coding benchmark: LiveCodeBench infrastructure (no model requests yet)
+
+**Decision (researcher).** Build a general programming benchmark next. LiveCodeBench was chosen
+to start: competitive-programming problems (LeetCode, AtCoder, Codeforces) checked by hidden
+tests, with a spread of difficulty and dated problems.
+
+**Contamination finding.** LiveCodeBench's data was last updated on 2025-04-21 (release_v6;
+newest problems are from 2025-01-04 to 2025-04-06). Nemotron 3 Ultra's pre-training data runs to
+September 2025 and its post-training data to May 2026 (model card), so every LiveCodeBench
+problem predates its training data. All 11 free reasoning models on OpenRouter (checked
+2026-12-09) were released in 2026, so they have the same problem. Older paid reasoning models are
+cheap (DeepSeek R1-0528: $2.15 per million output tokens; Qwen3-32B: $0.28), but their cutoffs
+are unconfirmed. Decision pending (STATUS question 7).
+
+**Built.**
+- Data: `code_generation_lite@0fe84c3` `test6.jsonl` (175 problems: 112 AtCoder stdin,
+  63 LeetCode functional; easy/medium/hard). The sha256 is checked against the published LFS
+  hash. `scripts/build_livecodebench.py` writes problem and test files to
+  `data/processed/livecodebench`. Hidden tests are stored upstream as base64(zlib(pickle)); they
+  are decoded with an unpickler that refuses every global, so the data cannot run code (unit
+  test with a malicious pickle).
+- Grading: LiveCodeBench's own `testing_util.py` (commit 28fef95, MIT), vendored unmodified in
+  `third_party/livecodebench/`. Same semantics: 6 s per test, stop at the first failure, global
+  limit (6+1)·n+5 s, accepted only if every public and private test passes.
+- Sandbox (`cits.verification.code_verifier`, macOS `sandbox-exec`). Upstream runs model code
+  in-process; here it runs in a separate interpreter with no network, no process creation,
+  writes only in the attempt's work directory, and no reads of credential locations, the
+  project's `.env` or the project's `data/`. The harness deletes its copy of the tests before
+  any solution code runs. Also: a minimal environment, a CPU limit, and a polled 4 GB memory cap
+  (our addition, a safety net that misses spikes under 0.1 s).
+- Prompt: LiveCodeBench's generic code-generation prompt (system message + `### Question` /
+  `### Format` / `### Answer`), `configs/prompts/lcb_codegen_v1.txt`. Code extraction follows
+  LiveCodeBench: the text between the last two ``` lines.
+- Runner: the benchmark name selects the problem loader, prompt, extraction and verifier. The
+  Lean path is unchanged: regenerating the old Lean fixture run gives identical records, apart
+  from the token cap and prompt wording, both changed on 2026-12-04.
+
+**Tests** (`tests/test_code_verifier.py`, 17 pass + 1 skipped as not applicable).
+- Hand-written solutions for abc387_b (stdin) and LeetCode 3747 (functional): correct ones are
+  accepted (43/43, 33/33 tests) and a wrong one is rejected as `wrong_answer`.
+- Failure modes: syntax error, wrong functional answer, exit before any result, infinite loop
+  (per-test timeout) and memory cap.
+- Sandbox probes, accepted only if the action is blocked: network, writing outside the work
+  directory, reading `.env`, reading the benchmark's tests, spawning a process, reading the
+  deleted tests copy. Control: run without the sandbox, the first five all succeed (the probes
+  detect a leak); with it, all are blocked. Known gap: other ordinary files in the home folder
+  are readable. Their contents could only reach local logs (no network).
+- Bug caught: LiveCodeBench records a functional wrong answer as `False`, not `-2`; it was first
+  labelled `runtime_error` (it still counted as failed). Fixed.
+- Pipeline fixture run `configs/smoke_lcb_fixture.yaml` (hand-written responses): generate →
+  verify → topology → assemble; all 8 outcomes as designed.
