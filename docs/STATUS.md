@@ -69,7 +69,8 @@ false success. The fixture was corrected and a non-defeq weakened statement adde
 Nemotron 3 Ultra (550B-A55B, open weights) via OpenRouter's free tier (provider Nvidia; $0).
 14 problems × 4 attempts, single-shot (no compiler feedback), temperature 1.0, top_p 0.95,
 60,000-token cap. 51 of 56 attempts run; the free daily limit stopped the run before
-`pi1_circle_mulEquiv_int` a003 and the four `mem_convexHull_…` attempts.
+`pi1_circle_mulEquiv_int` a003 and the four `mem_convexHull_…` attempts, and the researcher
+decided not to run them (they would not change the conclusion).
 **Verification is dev mode (macOS), not official.**
 
 | | attempts | accepted | rejected (comparator) | no Lean (hit 60k cap) |

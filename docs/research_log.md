@@ -72,7 +72,8 @@ rate limit (no failed rows) and resumes on re-run; API keys are read from the gi
 Run `b0_capability_nemotron3ultra_free` (config `configs/pilot_b0_nemotron_free.yaml`; 14 problems ×
 4 attempts, T = 1.0, top_p = 0.95, 60k cap, single-shot, no compiler feedback). Generation stopped
 cleanly at OpenRouter's free daily limit after 51 attempts (provider Nvidia for all 51; $0;
-1.37 M completion tokens). Not yet run: `pi1_circle_mulEquiv_int` a003 and all four
+1.37 M completion tokens). Not run, by the researcher's decision (they would not change the
+conclusion): `pi1_circle_mulEquiv_int` a003 and all four
 `mem_convexHull_finset_extremePoints_of_mem_compact_convex` attempts.
 Verification: **dev mode (macOS, unsandboxed comparator in `sandbox-exec`) — not official.**
 
