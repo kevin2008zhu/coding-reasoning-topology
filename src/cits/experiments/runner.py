@@ -30,9 +30,10 @@ from typing import Any
 import pandas as pd
 
 from ..benchmarks.lean_eval import LeanEvalBenchmark
+from ..benchmarks.livecodebench import LiveCodeBenchBenchmark
 from ..inference.base import GenerationRequest
 from ..inference.openai_compat import GenerationStopped
-from ..inference.trace_parser import parse_response, repetition_metrics
+from ..inference.trace_parser import parse_code_response, parse_response, repetition_metrics
 from ..topology.normalization import compute_topology_batch
 from ..topology.preprocessing import DEFAULT_CONFIG, PreprocessConfig, config_id, text_stats, text_to_sets
 from .config import ROOT, ExperimentConfig
@@ -69,8 +70,29 @@ def make_backend(cfg: ExperimentConfig):
     raise ValueError(f"unknown backend {cfg.backend}")
 
 
-def render_prompt(cfg: ExperimentConfig, problem) -> list[dict[str, str]]:
+def make_benchmark(cfg: ExperimentConfig):
+    """Benchmark named in the config: ``livecodebench*`` -> Python problems; anything else is a
+    Lean benchmark in lean-eval's layout (lean-eval itself, or miniF2F converted to it)."""
+    name = (cfg.raw.get("benchmark") or {}).get("name", "lean-eval")
+    if name.startswith("livecodebench"):
+        return LiveCodeBenchBenchmark(cfg.benchmark_root)
+    return LeanEvalBenchmark(cfg.benchmark_root)
+
+
+def make_verifier(cfg: ExperimentConfig, bench):
+    vcfg = dict(cfg.verification)
+    mode = vcfg.pop("mode", "auto")
+    if getattr(bench, "kind", "lean") == "python":
+        from ..verification.code_verifier import LiveCodeBenchVerifier
+        return LiveCodeBenchVerifier(cfg.benchmark_root, mode=mode, **vcfg)
+    from ..verification.lean_verifier import LeanEvalVerifier
+    return LeanEvalVerifier(cfg.benchmark_root, mode=mode, **vcfg)
+
+
+def render_prompt(cfg: ExperimentConfig, problem, bench=None) -> list[dict[str, str]]:
     tpl = cfg.prompt_template.read_text()
+    if bench is not None and getattr(bench, "kind", "lean") == "python":
+        return bench.render_prompt(problem, tpl)
     text = tpl.format(challenge_lean=problem.challenge_lean.strip(),
                       submission_template=problem.submission_template.strip(),
                       holes=", ".join(f"`{h}`" for h in problem.holes),
@@ -87,7 +109,8 @@ class Runner:
         self.out = cfg.output_dir
         self.out.mkdir(parents=True, exist_ok=True)
         self.attempts_dir = self.out / "attempts"
-        self.bench = LeanEvalBenchmark(cfg.benchmark_root)
+        self.bench = make_benchmark(cfg)
+        self.kind = getattr(self.bench, "kind", "lean")
         self._write_manifest()
 
     # ------------------------------------------------------------------ provenance
@@ -133,7 +156,7 @@ class Runner:
             sent += 1
             backend = backend or make_backend(self.cfg)
             problem = self.bench.load(pid)
-            messages = render_prompt(self.cfg, problem)
+            messages = render_prompt(self.cfg, problem, self.bench)
             seed = self.cfg.base_seed + k
             req = GenerationRequest(messages=messages, sampling=self.cfg.sampling, seed=seed,
                                     model=self.cfg.model_id, request_id=f"{pid}__a{k:03d}")
@@ -176,15 +199,29 @@ class Runner:
     def _parse_row(self, pid, k, aid, seed, status, finish, content, reasoning_field, usage, backend, bmeta, error,
                    problem, prompt_sha, latency, seed_honoured) -> dict[str, Any]:
         adir = self.attempts_dir / aid
-        parsed = parse_response(content, reasoning_field) if status not in ("error_infra", "error_other",
-                                                                             "error_context_length") else None
+        generated = status not in ("error_infra", "error_other", "error_context_length")
+        parsed, code_fields = None, {}
+        if generated and self.kind == "python":
+            parsed, code, code_status, n_code = parse_code_response(content, reasoning_field)
+            solution_name, solution_text = "solution.py", code
+            code_fields = {"code_status": code_status, "n_code_blocks": n_code}
+        elif generated:
+            parsed = parse_response(content, reasoning_field)
+            solution_name, solution_text = "Submission.lean", parsed.lean_solution
         paths = {}
         if parsed is not None:
             for name, txt in (("reasoning.txt", parsed.reasoning), ("final_answer.txt", parsed.final_answer),
-                              ("Submission.lean", parsed.lean_solution)):
+                              (solution_name, solution_text)):
                 if txt is not None:
                     (adir / name).write_text(txt)
                     paths[name] = str((adir / name).relative_to(self.out))
+        parsed_rec = parsed.as_record() if parsed else (
+            {"reasoning_source": None, "reasoning_status": "not_generated", "answer_status": "not_generated"}
+            | ({"code_status": "not_generated", "n_code_blocks": 0} if self.kind == "python"
+               else {"lean_status": "not_generated", "n_lean_blocks": 0}))
+        if parsed and self.kind == "python":   # Lean extraction fields do not apply to Python answers
+            parsed_rec = {k: v for k, v in parsed_rec.items() if k not in ("lean_status", "n_lean_blocks")}
+            parsed_rec.update(code_fields)
         stats = text_stats(parsed.reasoning) if parsed and parsed.reasoning else {}
         rep = repetition_metrics(parsed.reasoning if parsed else None)
         details = (usage or {}).get("completion_tokens_details") or {}
@@ -202,11 +239,10 @@ class Runner:
             "prompt_path": str((adir / "prompt.json").relative_to(self.out)),
             "raw_response_path": str((adir / "raw_response.json").relative_to(self.out)),
             "reasoning_trace_path": paths.get("reasoning.txt"), "final_answer_path": paths.get("final_answer.txt"),
-            "lean_solution_path": paths.get("Submission.lean"),
+            **({"code_solution_path": paths.get("solution.py")} if self.kind == "python"
+               else {"lean_solution_path": paths.get("Submission.lean")}),
             "generation_status": status, "generation_error": error, "finish_reason": finish,
-            **({k2: v for k2, v in parsed.as_record().items()} if parsed else
-               {"reasoning_source": None, "reasoning_status": "not_generated", "answer_status": "not_generated",
-                "lean_status": "not_generated", "n_lean_blocks": 0}),
+            **parsed_rec,
             "completion_tokens": (usage or {}).get("completion_tokens"),
             "reasoning_tokens": details.get("reasoning_tokens"),
             "reasoning_char_count": stats.get("char_count"), "reasoning_word_count": stats.get("token_count_words"),
@@ -219,20 +255,18 @@ class Runner:
 
     # ------------------------------------------------------------------ stage 2: verify
     def verify(self, force: bool = False) -> None:
-        from ..verification.lean_verifier import LeanEvalVerifier
         gens = read_jsonl(self.out / "generations.jsonl")
         done = read_jsonl(self.out / "verifications.jsonl")
-        vcfg = dict(self.cfg.verification)
-        if vcfg.get("mode") == "skip":
+        if self.cfg.verification.get("mode") == "skip":
             log.warning("verification skipped by config")
             return
-        verifier = LeanEvalVerifier(self.cfg.benchmark_root, **{k: v for k, v in vcfg.items() if k != "mode"},
-                                    mode=vcfg.get("mode", "auto"))
+        verifier = make_verifier(self.cfg, self.bench)
         for aid, g in gens.items():
             if aid in done and not force and done[aid]["verification_status"] not in ("infrastructure_error",):
                 continue
             adir = self.attempts_dir / aid
-            if not g.get("lean_solution_path"):
+            sol_path = g.get("code_solution_path") or g.get("lean_solution_path")
+            if not sol_path:
                 row = {"attempt_id": aid, "verification_mode": None, "verification_status": "no_solution_extracted",
                        "solved": False, "verification_exit_code": None, "verification_output_path": None,
                        "precheck_flags": [], "verification_runtime_seconds": 0.0}
@@ -242,7 +276,7 @@ class Runner:
                     row.update(verification_status="not_verifiable_generation_infra_error", solved=None)
                 append_jsonl(self.out / "verifications.jsonl", [row])
                 continue
-            sub = (self.out / g["lean_solution_path"]).read_text()
+            sub = (self.out / sol_path).read_text()
             log.info("verify %s", aid)
             v = verifier.verify(g["problem_id"], sub, attempt_dir=adir)
             row = {"attempt_id": aid, **v.as_record(),

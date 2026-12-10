@@ -1,0 +1,29 @@
+# Smoke test of the LiveCodeBench PIPELINE with FIXTURE responses (no model inference).
+# Fixture records are tagged is_fixture=true and refused by analysis code unless --allow-fixtures.
+experiment_id: smoke_lcb_fixture_001
+output_dir: data/runs/smoke_lcb_fixture_001
+benchmark:
+  name: livecodebench
+  root: data/processed/livecodebench
+  problems: [abc387_b, "3747"]
+prompt_template: configs/prompts/lcb_codegen_v1.txt
+model:
+  id: fixture/hand-written-responses
+  revision: null
+  backend: fixture
+  backend_options:
+    path: tests/fixtures/lcb_smoke_responses.json
+  sampling: {temperature: 1.0, top_p: 0.95, top_k: null, min_p: null, max_new_tokens: 60000}
+attempts_per_problem: 4
+base_seed: 1000
+verification:
+  mode: auto            # macOS sandbox-exec
+  timeout_per_test_s: 6 # LiveCodeBench default
+  memory_gb: 4
+topology:
+  n_samples: 200
+  seed: 42
+  null_mode: pool
+  first_n: 100
+  variants: [group_min, full, first_100]
+  primary_variant: group_min

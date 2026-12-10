@@ -22,7 +22,8 @@ def analyze_run(run_dir: Path, allow_fixtures: bool = False, out_dir: Path | Non
         "run_dir": str(run_dir),
         "is_fixture_data": bool(df.get("is_fixture", pd.Series([False])).fillna(False).astype(bool).any()),
         "status_counts": {c: df[c].value_counts(dropna=False).to_dict() for c in
-                          ("generation_status", "reasoning_status", "lean_status", "verification_status", "topology_status")
+                          ("generation_status", "reasoning_status", "lean_status", "code_status", "verification_status",
+                           "topology_status")
                           if c in df},
     }
     report["primary"] = primary_report(df, allow_fixtures=allow_fixtures, allow_dev_verification=allow_dev_verification)
